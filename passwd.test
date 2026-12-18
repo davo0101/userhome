@@ -1,0 +1,5 @@
+anna:x:1001:1001:Anna:/home/anna:/bin/sh
+ann:x:1002:1002:Ann:/home/ann:/bin/sh
+aXb:x:1003:1003:Test:/home/other:/bin/sh
+a.b:x:1004:1004:Test:/srv/home with spaces:/bin/sh
+ubuntu:x:1005:1005:Demo:/demo/ubuntu:/bin/sh
