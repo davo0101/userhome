@@ -1,0 +1,56 @@
+#!/bin/sh
+
+usage() {
+    printf '%s\n' 'Использование: userhome [-f file] [username]' \
+        '  -f file          читать file вместо /etc/passwd' \
+        '  username         имя пользователя (по умолчанию текущее)' \
+        '  --help, --usage  показать справку'
+}
+
+syntax_error() {
+    usage >&2
+    exit 2
+}
+
+file=/etc/passwd
+case "$1" in
+    --help|--usage)
+        [ "$#" -eq 1 ] || syntax_error
+        usage
+        exit 0
+        ;;
+    -f)
+        [ "$#" -ge 2 ] && [ -n "$2" ] || syntax_error
+        file=$2
+        shift 2
+        ;;
+esac
+
+[ "$#" -le 1 ] || syntax_error
+if [ "$#" -eq 0 ]; then
+    username=$(id -un) || exit 1
+else
+    username=$1
+fi
+
+# В имени не может быть разделителя полей или переноса строки.
+case "$username" in
+    ''|-*|*:*|*'
+'*) syntax_error ;;
+esac
+
+if [ ! -f "$file" ] || [ ! -r "$file" ]; then
+    printf 'userhome: файл не найден или недоступен: %s\n' "$file" >&2
+    exit 2
+fi
+
+# Экранируем специальные символы grep, например точку в имени.
+pattern=$(printf '%s\n' "$username" | sed 's/[][\\.^$*]/\\&/g')
+entry=$(grep -m 1 "^$pattern:" < "$file")
+case $? in
+    0) printf '%s\n' "$entry" | cut -d ':' -f 6 ;;
+    1) printf 'userhome: пользователь не найден: %s\n' "$username" >&2
+       exit 1 ;;
+    *) printf 'userhome: ошибка чтения файла: %s\n' "$file" >&2
+       exit 2 ;;
+esac
